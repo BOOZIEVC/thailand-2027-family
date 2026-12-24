@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>תאילנד 2027</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b4a5a">
+<script src="look.js"></script>
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="locked">
+<button class="skip" data-act="skip">דילוג לתוכן</button>
+<header class="top">
+  <svg class="palms" viewBox="0 0 220 120" aria-hidden="true"><g fill="none" stroke-linecap="round"><path class="trunk" d="M150 120c2-30-4-58 8-86"/><path class="trunk" d="M188 120c-4-24 2-44-6-66"/></g><g class="frond"><path d="M158 34c-14-10-34-8-46 2 14-4 30-2 46-2Z"/><path d="M158 34c-10-16-28-22-42-18 14 4 28 10 42 18Z"/><path d="M158 34c4-18 18-28 34-28-12 8-24 16-34 28Z"/><path d="M158 34c16-8 34-4 44 8-14-4-30-6-44-8Z"/><path d="M158 34c10 6 18 18 18 32-6-12-12-22-18-32Z"/><path d="M182 54c-10-10-26-10-36-2 12-2 24-1 36 2Z"/><path d="M182 54c4-14 16-22 30-20-10 6-20 12-30 20Z"/><path d="M182 54c10 2 20 12 22 24-8-10-14-18-22-24Z"/></g><g class="nut"><circle cx="160" cy="38" r="3"/><circle cx="155" cy="39" r="3"/><circle cx="183" cy="57" r="2.6"/></g></svg>
+  <div class="tin">
+    <div>
+      <h1 id="ttl">תאילנד 2027</h1>
+      <p id="sub" class="sub">22.1 עד 19.2</p>
+    </div>
+    <div class="tr"><p id="sync" class="sync">טוען…</p><button id="themeBtn" class="gear" data-act="theme" aria-label="מעבר בין תצוגה בהירה לכהה"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></svg></button><button class="gear" data-open="look:" aria-label="נגישות ותצוגה"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.5" r="1.8"/><path d="M4.5 8.5 12 10l7.5-1.5M12 10v5m0 0-3.2 6M12 15l3.2 6"/></svg></button><a href="#prefs" class="gear" aria-label="הגדרות"><svg viewBox="0 0 24 24"><path d="M4 7h10m4 0h2M4 17h4m4 0h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></a></div>
+  </div>
+  <svg class="wave" viewBox="0 0 1200 24" preserveAspectRatio="none" aria-hidden="true"><path d="M0 14c150-14 300 10 450 4s300-16 450-8 225 10 300 4V24H0Z"/></svg>
+</header>
+<div id="banner" class="banner" hidden></div>
+<main tabindex="-1">
+  <section id="v-home" class="view"><div id="home"></div></section>
+  <section id="v-map" class="view" hidden>
+    <div id="mapbox" dir="ltr" aria-label="מפת הטיול"></div>
+    <p id="nomap" class="nomap" hidden>הדפדפן הזה לא מצליח להציג את המפה. המסלול המלא נמצא במסך הבית.</p>
+    <div class="maptop">
+      <div class="mtools"><button class="pill ghost sq" data-open="look:" aria-label="נגישות ותצוגה"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.5" r="1.8"/><path d="M4.5 8.5 12 10l7.5-1.5M12 10v5m0 0-3.2 6M12 15l3.2 6"/></svg></button><button id="fitMap" class="pill ghost">כל המסלול</button><button id="locate" class="pill ghost" hidden>איפה אנחנו</button><button id="freeMap" class="pill ghost" hidden>לזוז חופשי במפה</button><button id="addPoint" class="pill ghost">נקודה חדשה</button></div>
+    </div>
+    <div class="mside" dir="ltr"><button id="zIn" aria-label="התקרבות">+</button><button id="zOut" aria-label="התרחקות">−</button></div>
+    <button id="baseMap" class="msw" data-to="streets"><span>תרשים</span></button>
+    <div id="spot" class="spot" role="region" aria-label="פרטי המקום" hidden></div>
+    <div id="caption" class="caption" aria-live="polite" hidden></div>
+    <div id="strip" class="strip"></div>
+    <div id="dock" class="dock">
+      <div class="dk"><button id="playTrip" aria-label="הפעלת המסלול"></button><button id="dkTx" class="dkt"></button><span id="dkEd"></span></div>
+      <div class="tlw"><div id="tlSeg" class="tls" aria-hidden="true"></div><input id="tlR" type="range" dir="rtl" min="0" max="30" step="0.01" value="0" aria-label="ציר הזמן של הטיול"></div>
+    </div>
+    <div id="pickbar" class="pickbar" hidden><span id="picktxt"></span><button id="pickCancel" class="pill ghost">ביטול</button></div>
+  </section>
+  <section id="v-calendar" class="view" hidden><div class="wrap" id="cal"></div></section>
+  <section id="v-cards" class="view" hidden><div class="wrap" id="cards"></div></section>
+</main>
+<nav class="tabs" id="tabs"><i class="ind" aria-hidden="true"></i>
+  <a href="#home" data-v="home"><svg viewBox="0 0 24 24"><path d="m4 11 8-7 8 7v9h-5v-6H9v6H4z"/></svg>הטיול</a>
+  <a href="#map" data-v="map"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Zm0 0v14m6-12v14"/></svg>מפה</a>
+  <a href="#calendar" data-v="calendar"><svg viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M8 3v5m8-5v5"/></svg>לוח</a>
+  <a href="#cards" data-v="cards"><svg viewBox="0 0 24 24"><path d="M3 6h18v13H3zM3 16l5-5 4 4 3-3 6 5M16 9.5h.01"/></svg>גלויות</a>
+</nav>
+<div id="scrim" class="scrim" hidden></div>
+<div id="sheet" class="sheet" tabindex="-1" role="dialog" aria-modal="true" hidden><div class="grab"></div><div id="sheetIn"></div></div>
+<div id="toast" class="toast" role="status" hidden></div>
+<div id="gate" class="gate" hidden><div class="lbox"><h1>הטיול שלנו לתאילנד</h1><p id="gateLead" class="lead">מקלידים את הקוד של המשפחה. צריך לעשות את זה רק פעם אחת.</p><form id="gateForm"><input id="gateIn" inputmode="numeric" autocomplete="one-time-code" maxlength="12" dir="ltr" aria-label="הקוד של המשפחה"><button class="btn pri" id="gateGo">כניסה</button></form><p id="gateMsg" role="status"></p></div></div>
+<div id="viewer" class="viewer" role="dialog" aria-modal="true" aria-labelledby="viewerName" hidden>
+  <div class="vbar"><button class="ib" id="viewerX" aria-label="סגירה"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><b id="viewerName" dir="auto"></b><button class="ib" id="viewerOut" aria-label="הקטנה"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button class="ib" id="viewerIn" aria-label="הגדלה"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button class="vsave" id="viewerSave" hidden><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span>שמירה</span></button></div>
+  <div id="viewerBody" class="vbody" tabindex="0"></div>
+</div>
+<input type="file" id="cardIn" accept="image/*" multiple hidden>
+<input type="file" id="fileIn" accept="image/*,application/pdf,.txt,.eml,.html,.ics,.csv" multiple hidden>
+<input type="file" id="scanIn" accept="image/*,application/pdf,.txt,.eml,.html,.ics,.csv" multiple hidden>
+<script src="family.js"></script>
+<script src="streets.js"></script>
+<script src="geo.js"></script>
+<script src="guide.js"></script>
+<script src="app.js"></script>
+<script type="module" src="map.js"></script>
+</body>
+</html>
