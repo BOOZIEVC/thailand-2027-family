@@ -583,3 +583,4 @@ body[data-screen=map] .toast{bottom:auto;top:calc(68px + env(safe-area-inset-top
 a.pill{display:inline-flex;align-items:center;text-decoration:none}
 .ind{inset-inline-start:calc((var(--t,0) + .5)/4*100% - 16px)}.playing #locate{display:none}
 .gcard small b{color:var(--ink);font-weight:600;white-space:nowrap}.gcard small svg{width:17px;height:17px;vertical-align:-3px;margin-inline-end:3px;color:var(--or)}
+.addrow .btn>svg{width:20px;height:20px;vertical-align:-4px;fill:currentColor}
