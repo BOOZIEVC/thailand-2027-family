@@ -1546,30 +1546,35 @@ routeHTML = () => {
   });
   fl.filter(f => f.date > first).forEach(f => h += fc(f)); return h + '</div>';
 };
+/* A day with everything the couple see in it: hours, ticket, prices, hotel. Only the buttons that change things or lead to their own pages are left out. */
 function famDay(d, close) {
-  const c = cfg(), st = stops(), si = st.findIndex(x => x.from <= d && d < x.to), here = st[si], ph = here ? dayPhoto(d, here, si) : '', out = [];
-  const add = (t, icon, cls, html, k = t) => out.push([k, `<li class="t-${cls}" data-key="${esc(k + cls)}"><span class="tw"><span class="ti">${icon}</span><span class="tm">${esc(t)}</span></span><div class="tc">${html}</div></li>`]);
-  const fly = f => add(f.dep || '', MI.air, 'fly', `<h4>${esc(f.from)} <i>←</i> ${esc(f.to)}</h4><p>${f.arr ? `נחיתה ב-<b>${esc(f.arr)}</b>, לפי השעון שם` : ''}</p><div class="tf"><span><small>טיסה</small> <b dir="auto">${esc(f.code || '')}</b></span></div>`, f.dep || '12:00');
-  flightsOn(d).forEach(fly);
-  arrivalsOn(d).forEach(s => { const p = st[st.indexOf(s) - 1], lf = legFlight(s, p); if (lf?.dep) fly(lf); else add('', modeIcon(s.mode), 'fly', `<h4>${face(p)} <i>←</i> ${face(s)}</h4><p>${esc(s.mode || 'מעבר')}</p>`, '13:00'); });
-  S.cards.filter(x => x.date === d).forEach(x => add('', line('M3 6h18v13H3zM3 16l5-5 4 4 3-3 6 5M16 9.5h.01'), 'soft', cardHTML(x), '20:00' + x.id));
-  const x = stayOn(d), night = flightsOn(addD(d, 1)).find(f => f.dep && f.dep < '06:00' && f.date > c.start);
-  if (night) add('', MI.air, 'soft', `<p>בלילה יוצאים לשדה התעופה, לטיסה ל${esc(night.to)}.</p>`, '23:59'); else if (here) add('', MI.bed, 'bed', x ? `<h4>ישנים ב-<bdi>${esc(x.name)}</bdi></h4><p>${face(here)}</p>` : `<h4>ישנים ב${face(here)}</h4>`, '24:00');
+  const c = cfg(), { here, si, top, html } = dayItems(d), ph = here ? dayPhoto(d, here, si) : '';
+  const clean = h => h.replace(/<button[^>]*>(?:שדה התעופה והגעה|פרטי המעבר)<\/button>/g, '').replace(/<p class="tn">האישור של הטיסה עוד לא הועלה\.<\/p>/g, '')
+    .replace(/<h4>עוד אין לינה ללילה הזה<\/h4>.*?<div class="ta">.*?<\/div>/gs, `<h4>ישנים ב${face(here)}</h4><p>המלון עוד לא נסגר.</p>`).replace(/<div class="ta"><\/div>/g, '');
+  const pics = S.cards.filter(x => x.date === d).map(x => `<li class="t-soft" data-key="tc-${esc(x.id)}"><span class="tw"><span class="ti">${line('M3 6h18v13H3zM3 16l5-5 4 4 3-3 6 5M16 9.5h.01')}</span><span class="tm"></span></span><div class="tc">${cardHTML(x)}</div></li>`).join('');
+  const all = clean(top + html), bed = Math.max(all.lastIndexOf('<li class="t-bed"'), all.lastIndexOf('<li class="t-none"')), at = bed < 0 ? all.length : bed;
   return `<div class="dh"${bg(ph)}><div><small>${dayName(d)} · יום ${diffD(c.start, d) + 1} בטיול</small><h3>${ROUTE(dayRoute(d)) || 'בדרך'}</h3></div>${close}</div>
-  <div class="dnav"><button class="btn sm" data-day="${addD(d, -1)}" ${d > c.start ? '' : 'disabled'}>היום הקודם</button><button class="btn sm" data-day="${addD(d, 1)}" ${d < c.end ? '' : 'disabled'}>היום הבא</button></div><ol class="tl">${out.sort((a, b) => a[0].localeCompare(b[0])).map(o => o[1]).join('')}</ol>`;
+  <div class="dnav"><button class="btn sm" data-day="${addD(d, -1)}" ${d > c.start ? '' : 'disabled'}>היום הקודם</button><button class="btn sm" data-day="${addD(d, 1)}" ${d < c.end ? '' : 'disabled'}>היום הבא</button></div><ol class="tl">${all.slice(0, at) + pics + all.slice(at)}</ol>`;
+}
+function famDoc(d, close) {
+  const chip = (k, v) => v ? `<span><small>${k}</small> <b dir="auto">${esc(v)}</b></span>` : '', to = placed(d) ? d.lat + ',' + d.lng : d.addr;
+  return `<div class="sh"><h3><bdi>${esc(d.name)}</bdi></h3>${close}</div><p class="lead">${[isStay(d) && face(get('stops', d.stopId)), d.from === d.to ? dm(d.from) : `${dm(d.from)} עד ${dm(d.to)}`].filter(Boolean).join(' · ')}</p>
+  <div class="tf">${chip('מספר הזמנה', d.code)}${chip(d.paid ? 'שולם' : isStay(d) ? 'לתשלום' : 'מחיר', +d.price ? cash(d.price, d.cur) : '')}${chip('ביטול חינם עד', d.cancelBy ? cancelTxt(d.cancelBy) : '')}</div>
+  ${isStay(d) ? addrHTML(d.addr, d.name, d.lat, d.lng) : ''}${para(lines(d.note))}
+  <div class="ta">${isStay(d) && to ? `<a class="btn sm pri" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(to)}">במפות גוגל</a>` : ''}${d.phone ? `<a class="btn sm" href="tel:${esc(String(d.phone).replace(/[^+\d]/g, ''))}"><span dir="ltr">${esc(d.phone)}</span></a>` : ''}${d.from ? `<button class="btn sm" data-day="${esc(d.from)}">ליום בלוח</button>` : ''}</div>`;
 }
 sheetFull = () => {
   if (!sheet) return ''; const close = `<button class="ib" data-act="close" aria-label="סגירה">${ICON.x}</button>`;
   if (sheet.kind === 'look') return lookHTML(close).replace(' אצל השני לא משתנה כלום.', '');
   if (sheet.kind === 'day') return famDay(sheet.id, close);
   if (sheet.kind === 'stop') { const s = get('stops', sheet.id), i = stops().indexOf(s); if (!s) return close; const a = areaOf(s), mine = cards().filter(c => c.stopId === s.id);
-    return `<div class="dh"${bg(photoOf(s, i))}><div><small>${dm(s.from)} עד ${dm(s.to)} · ${nWord(nightsOf(s))}</small><h3>${face(s)}</h3></div>${close}</div><div class="addrow"><button class="btn pri" data-zoom="${esc(s.id)}">לראות במפה</button></div>${mine.map(cardHTML).join('')}${a ? `<div class="sec">מה יש באזור</div>${tipList(a)}` : ''}`; }
-  if (sheet.kind === 'doc') { const d = get('docs', sheet.id); return d ? `<div class="sh"><h3><bdi>${esc(d.name)}</bdi></h3>${close}</div><p class="lead">המלון שלנו ב${face(get('stops', d.stopId)) || 'תאילנד'}, ${dm(d.from)} עד ${dm(d.to)}</p>` : close; }
+    return `<div class="dh"${bg(photoOf(s, i))}><div><small>${dm(s.from)} עד ${dm(s.to)} · ${nWord(nightsOf(s))}</small><h3>${face(s)}</h3></div>${close}</div><div class="addrow"><button class="btn pri" data-zoom="${esc(s.id)}">לראות במפה</button>${S.docs.filter(d => isStay(d) && d.stopId === s.id).map(d => `<button class="btn" data-open="doc:${esc(d.id)}">${MI.bed} <bdi>${esc(d.name)}</bdi></button>`).join('')}</div>${mine.map(cardHTML).join('')}${a ? `<div class="sec">מה יש באזור</div>${tipList(a)}` : ''}`; }
+  if (sheet.kind === 'doc') { const d = get('docs', sheet.id); return d ? (sheet.back ? `<button class="backd" data-day="${sheet.back}" data-key="back">חזרה ליום ${DOW[D(sheet.back).getUTCDay()]}, ${dm(sheet.back)}</button>` : '') + famDoc(d, close) : close; }
   if (sheet.kind === 'card') { const c = get('cards', sheet.id); return c ? `<div class="sh"><h3>${c.date ? dayName(c.date) : 'גלויה'}</h3>${close}</div>${cardHTML(c)}` : close; }
   return close;
 };
 postcardsHTML = cardsHTML;
-const famCal = calHTML; calHTML = () => famCal().replace(/<p class="lead">לחיצה[^<]*<\/p>/, '<p class="lead">לוחצים על יום ורואים איפה אנחנו ומה קורה בו.</p>').replace(/<div class="legend">.*?<\/div>/, '');
+const famCal = calHTML; calHTML = () => famCal().replace(/<p class="lead">לחיצה[^<]*<\/p>/, '<p class="lead">לוחצים על יום ורואים הכול: טיסות, שעות, מלון ומחירים.</p>').replace(/<div class="legend">.*?<\/div>/, '');
 setSync = () => {}; stepper = s => `<span class="stepper lock"><b>${nightsOf(s)}</b><small>${nightsOf(s) === 1 ? 'לילה' : 'לילות'}</small></span>`;
 const famDock = drawDock; drawDock = () => { famDock(); const T = $('#dkTx'); if (T.dataset.open?.startsWith('flight:')) delete T.dataset.open; };
 document.addEventListener('click', e => {

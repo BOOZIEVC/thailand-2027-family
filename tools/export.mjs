@@ -1,7 +1,7 @@
 /* Builds the locked data of the family site from the couple's app.
    node export.mjs <input folder> <site folder>
    Input folder: stops.jsonl flights.jsonl docs.jsonl config.jsonl cards.jsonl, as db_list saves them, and photos/<asset id>.<ext>
-   Writes <site>/data/trip.json and <site>/data/p/*.bin. Only the fields named here leave the app: no booking numbers, prices, notes, files or addresses. */
+   Writes <site>/data/trip.json and <site>/data/p/*.bin. Only the fields named here leave the app: flights and places to sleep in full, but no files, budget, tasks, day notes or other papers. */
 import { webcrypto as C, createHash } from 'node:crypto';
 import fs from 'node:fs'; import path from 'node:path';
 const [IN, SITE] = process.argv.slice(2); if (!IN || !SITE) throw new Error('usage: export.mjs <input> <site>');
@@ -11,10 +11,10 @@ const pick = (o, ks) => Object.fromEntries(ks.filter(k => o[k] != null && o[k] !
 const day = s => /^\d{4}-\d\d-\d\d$/.test(s || ''), stops = rows('stops').filter(s => s.name && day(s.from) && day(s.to));
 if (!stops.length) throw new Error('no stops: refusing to publish an empty trip');
 const trip = {
-  config: [{ id: 'main', ...pick(main, ['title', 'start', 'end', 'travelers']) }],
-  stops: stops.map(s => { const c = /\b[A-Z]{2}\d{2,4}\b/.exec(s.how || ''), t = String(s.how || '').match(/\b\d{1,2}:\d{2}\b/g) || []; return { ...pick(s, ['id', 'name', 'from', 'to', 'lat', 'lng', 'mode', 'order']), booked: true, how: c ? [c[0], ...t.slice(0, 2)].join(' ') : '' }; }),
-  flights: rows('flights').filter(f => day(f.date)).map(f => pick(f, ['id', 'date', 'from', 'to', 'dep', 'arr', 'code'])),
-  docs: rows('docs').filter(d => /מלון|לינה/.test(d.kind || '') && d.name && day(d.from) && day(d.to)).map(d => pick(d, ['id', 'kind', 'name', 'from', 'to', 'lat', 'lng', 'stopId', 'order'])),
+  config: [{ id: 'main', ...pick(main, ['title', 'start', 'end', 'travelers', 'rate']) }],
+  stops: stops.map(s => ({ ...pick(s, ['id', 'name', 'from', 'to', 'lat', 'lng', 'mode', 'order']), booked: !!s.booked, how: s.how || '' })),
+  flights: rows('flights').filter(f => day(f.date)).map(f => pick(f, ['id', 'date', 'from', 'to', 'dep', 'arr', 'code', 'terminal', 'gate', 'seats', 'note'])),
+  docs: rows('docs').filter(d => /מלון|לינה|טיסה/.test(d.kind || '') && d.name && day(d.from) && day(d.to)).map(d => pick(d, ['id', 'kind', 'name', 'from', 'to', 'lat', 'lng', 'stopId', 'order', 'code', 'price', 'cur', 'paid', 'cancelBy', 'addr', 'phone', 'note'])),
   cards: rows('cards').filter(c => c.photo).map(c => ({ ...pick(c, ['id', 'text', 'date', 'stopId', 'w', 'h', 'created']), p: createHash('sha256').update('p' + fam.k + c.photo).digest('hex').slice(0, 24), src: c.photo }))
 };
 const dir = path.join(SITE, 'data'), pd = path.join(dir, 'p'), file = path.join(dir, 'trip.json'); fs.mkdirSync(pd, { recursive: true });
