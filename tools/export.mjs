@@ -15,7 +15,7 @@ const trip = {
   stops: stops.map(s => ({ ...pick(s, ['id', 'name', 'from', 'to', 'lat', 'lng', 'mode', 'order']), booked: !!s.booked, how: s.how || '' })),
   flights: rows('flights').filter(f => day(f.date)).map(f => pick(f, ['id', 'date', 'from', 'to', 'dep', 'arr', 'code', 'terminal', 'gate', 'seats', 'note'])),
   docs: rows('docs').filter(d => /מלון|לינה|טיסה/.test(d.kind || '') && d.name && day(d.from) && day(d.to)).map(d => pick(d, ['id', 'kind', 'name', 'from', 'to', 'lat', 'lng', 'stopId', 'order', 'code', 'price', 'cur', 'paid', 'cancelBy', 'addr', 'phone', 'note'])),
-  cards: rows('cards').filter(c => c.photo).map(c => ({ ...pick(c, ['id', 'text', 'date', 'stopId', 'w', 'h', 'created']), p: createHash('sha256').update('p' + fam.k + c.photo).digest('hex').slice(0, 24), src: c.photo }))
+  cards: rows('cards').filter(c => c.photo).map(c => ({ ...pick(c, ['id', 'text', 'date', 'w', 'h', 'created']), stopId: c.stopId || stops.find(s => s.from <= c.date && c.date < s.to)?.id || '', p: createHash('sha256').update('p' + fam.k + c.photo).digest('hex').slice(0, 24), src: c.photo }))
 };
 const dir = path.join(SITE, 'data'), pd = path.join(dir, 'p'), file = path.join(dir, 'trip.json'); fs.mkdirSync(pd, { recursive: true });
 const te = new TextEncoder(), td = new TextDecoder(), b64 = u => Buffer.from(u).toString('base64'), un = s => new Uint8Array(Buffer.from(s, 'base64')), rnd = n => C.getRandomValues(new Uint8Array(n));

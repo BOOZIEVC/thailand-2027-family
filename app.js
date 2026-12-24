@@ -831,13 +831,16 @@ async function uploadFiles(list, docId) {
 }
 
 /* ---------- postcards for the parents: a picture and a few words, shown on the family site ---------- */
-let cardBusy = 0;
+/* Where a picture was taken: what the couple chose, or else the place of its date on the route. Before and after the trip that is Israel. */
+const dayPlace = d => { const c = cfg(), s = d && nightAt(d); return s ? shortName(s.name) : d && (d < c.start || d > c.end) ? 'ישראל' : 'בדרך'; };
+const cardPlace = c => { const s = get('stops', c.stopId); return s ? shortName(s.name) : c.stopId === 'home' ? 'ישראל' : c.stopId === 'way' ? 'בדרך' : dayPlace(c.date); };
+let cardBusy = 0; const HANDY = matchMedia('(any-pointer: coarse)').matches; // a phone or a tablet: only there does the camera button open a camera
 function postcardsHTML() {
   if (!ready()) return '<p class="lead">טוען גלויות…</p>';
   const l = [...S.cards].sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.created || 0) - (a.created || 0)), F = get('config', 'main')?.family, k = (c, f) => `cards|${esc(c.id)}|${f}`;
-  let h = `<h2>גלויות להורים</h2><p class="lead">מעלים תמונה, כותבים מילה, וזה מגיע לאתר של ההורים בעדכון הבא.</p>`;
-  if (!readOnly) h += assetsNs ? `<button class="btn pri wide" data-act="cardAdd"${cardBusy ? ' disabled' : ''}>${cardBusy ? 'מעלה…' : 'גלויה חדשה'}</button>` : '<div class="empty">כדי להעלות תמונות צריך הרשאת עריכה.</div>';
-  h += l.length ? `<div class="pcs">${l.map(c => `<article class="pce" data-key="pc-${esc(c.id)}"><img src="${blobUrl(c.photo)}" alt="${esc(c.text || 'גלויה בלי כיתוב')}" loading="lazy" style="aspect-ratio:${(+c.w || 4)}/${(+c.h || 3)}"><textarea data-k="${k(c, 'text')}" rows="2" maxlength="600" aria-label="מה לכתוב" placeholder="אוהבים אתכם, מתגעגעים…">${esc(c.text || '')}</textarea><div class="two"><input type="date" data-k="${k(c, 'date')}" value="${esc(c.date || '')}" aria-label="תאריך"><select data-k="${k(c, 'stopId')}" aria-label="איפה"><option value="">בדרך</option>${stops().map(s => `<option value="${esc(s.id)}"${s.id === c.stopId ? ' selected' : ''}>${esc(shortName(s.name))}</option>`).join('')}</select></div>${readOnly ? '' : `<button class="btn del" data-cdel="${esc(c.id)}">מחיקה</button>`}</article>`).join('')}</div>` : '<div class="empty">עוד אין גלויות.</div>';
+  let h = `<h2>גלויות להורים</h2><p class="lead">מצלמים או בוחרים תמונה, כותבים מילה, וזה מגיע לאתר של ההורים בעדכון הבא.</p>`;
+  if (!readOnly) h += assetsNs ? `<div class="pcadd">${HANDY ? `<button class="btn pri" data-act="cardCam"${cardBusy ? ' disabled' : ''}>${line('M4 8h3.5l1.7-2.5h5.6L16.5 8H20v11H4zM12 10a3.3 3.3 0 1 0 0 6.6 3.3 3.3 0 0 0 0-6.6')}לצלם עכשיו</button>` : ''}<button class="btn${HANDY ? '' : ' pri'}" data-act="cardAdd"${cardBusy ? ' disabled' : ''}>${line('M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9h.01')}${HANDY ? 'מהגלריה' : 'גלויה חדשה'}</button></div>${cardBusy ? '<p class="lead" role="status">מעלה את התמונה…</p>' : ''}` : '<div class="empty">כדי להעלות תמונות צריך הרשאת עריכה.</div>';
+  h += l.length ? `<div class="pcs">${l.map(c => `<article class="pce" data-key="pc-${esc(c.id)}"><img src="${blobUrl(c.photo)}" alt="${esc(c.text || 'גלויה בלי כיתוב')}" loading="lazy" style="aspect-ratio:${(+c.w || 4)}/${(+c.h || 3)}"><textarea data-k="${k(c, 'text')}" rows="2" maxlength="600" aria-label="מה לכתוב" placeholder="אוהבים אתכם, מתגעגעים…">${esc(c.text || '')}</textarea><div class="two"><input type="date" data-k="${k(c, 'date')}" value="${esc(c.date || '')}" aria-label="תאריך"><select data-k="${k(c, 'stopId')}" aria-label="איפה"><option value="">${esc(dayPlace(c.date))}, לפי התאריך</option>${[['home', 'ישראל'], ...stops().map(s => [s.id, `${shortName(s.name)}, מ-${dm(s.from)}`]), ['way', 'בדרך']].map(([v, n]) => `<option value="${esc(v)}"${v === c.stopId ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></div>${readOnly ? '' : `<button class="btn del" data-cdel="${esc(c.id)}">מחיקה</button>`}</article>`).join('')}</div>` : '<div class="empty">עוד אין גלויות.</div>';
   if (F?.url) h += `<div class="box"><p><b>האתר של ההורים</b></p><p>שולחים את הקישור המלא ואת הקוד. בלי שניהם אי אפשר להיכנס.</p><div class="addrow"><button class="btn" data-copy="${esc(F.url)}">העתקת הקישור</button>${(F.homes || []).map(x => `<span class="chip">משפחת ${esc(x.name)}: <b dir="ltr">${esc(x.code)}</b></span>`).join('')}</div></div>`;
   return h;
 }
@@ -847,7 +850,7 @@ async function addCards(list) {
     const bmp = await createImageBitmap(f, { imageOrientation: 'from-image' }), z = Math.min(1, 1600 / Math.max(bmp.width, bmp.height)), cv = document.createElement('canvas'); cv.width = Math.round(bmp.width * z); cv.height = Math.round(bmp.height * z);
     cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height); bmp.close(); const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .84)); // drawn anew, so the place and time hidden in the phone's file stay out
     const r = await assetsNs.upload(blob, { type: 'image/jpeg' }), m = new Date(f.lastModified || Date.now()), day = iso(new Date(Date.UTC(m.getFullYear(), m.getMonth(), m.getDate()))), date = day >= c.start && day <= t && day <= c.end ? day : t;
-    create('cards', { photo: r.id, text: '', date, stopId: (date >= c.start && nightAt(date)?.id) || '', w: cv.width, h: cv.height });
+    create('cards', { photo: r.id, text: '', date, stopId: '', w: cv.width, h: cv.height });
   } catch (e) { toast(e?.code === 'quota_or_state' ? 'אין יותר מקום לתמונות בדף הזה.' : `התמונה ${f.name} לא עלתה. אפשר לנסות שוב, או לשלוח JPG.`); }
   cardBusy--; render();
 }
@@ -1348,6 +1351,7 @@ document.addEventListener('click', e => {
   if (t.dataset.sact) { scanAct(t.dataset.sact); return; }
   if (t.dataset.cdel) { remove('cards', t.dataset.cdel, 'הגלויה'); return; }
   if (t.dataset.act === 'cardAdd') { $('#cardIn').click(); return; }
+  if (t.dataset.act === 'cardCam') { $('#camIn').click(); return; }
   if (t.dataset.tip) { tipSel = t.dataset.tip; render(); return; }
   if (t.dataset.copy) { copyText(t.dataset.copy); return; }
   if (t.dataset.street) { const [la, ln] = t.dataset.street.split(',').map(Number); closeSheet(); go('map'); setTimeout(() => window.TripMap?.close([ln, la]), 60); return; }
@@ -1433,7 +1437,7 @@ document.addEventListener('toggle', e => { if (e.target.id === 'doneBox') openDo
 $('#scrim').onclick = closeSheet;
 $('#fileIn').onchange = e => { const fs = [...e.target.files]; if (fs.length && sheet?.kind === 'doc' && assetsNs) uploadFiles(fs, sheet.id); };
 $('#scanIn').onchange = e => { const fs = [...e.target.files]; if (fs.length && canScan()) startScan(fs); };
-$('#cardIn').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length && assetsNs) addCards(fs); };
+$('#cardIn').onchange = $('#camIn').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length && assetsNs) addCards(fs); };
 $('#viewerX').onclick = closeFile; $('#viewerSave').onclick = saveFile;
 $('#viewerIn').onclick = () => zoomTo(shown.zoom * 1.5); $('#viewerOut').onclick = () => zoomTo(shown.zoom / 1.5);
 $('#viewerBody').ondblclick = () => zoomTo(shown.zoom > 1 ? 1 : 2.25);
@@ -1534,7 +1538,8 @@ homeHTML = () => {
   return h + routeHTML() + tipsHTML().replace('מה לעשות בכל אזור', 'מה יש בכל אזור').replace(/<p class="lead">מחירים[^<]*<\/p>/, '') + `<p class="lead upd">${FAM.at ? `המידע עודכן ב-${new Date(FAM.at).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}. ` : ''}המיקום מחושב לפי התוכנית שלנו, והיא יכולה להשתנות.</p></div>`;
 };
 const noCards = () => `<div class="empty">עוד אין גלויות. כשנעלה תמונות מהטיול הן יופיעו כאן.</div>`;
-const cardHTML = c => { const u = FAM.photo(c.p), s = get('stops', c.stopId); return `<article class="gcard" data-key="gc-${esc(c.id)}"><button data-card="${esc(c.id)}" aria-label="הגדלת התמונה" style="aspect-ratio:${(+c.w || 4)}/${(+c.h || 3)}">${u ? `<img src="${u}" alt="${esc(c.text || 'תמונה מהטיול')}">` : '<i class="wait"></i>'}</button>${c.text ? `<p>${lines(c.text).map(esc).join('<br>')}</p>` : ''}<small>${[face(s), c.date && dayName(c.date)].filter(Boolean).join(' · ')}</small></article>`; };
+const PIN = line('M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11zM12 7.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5');
+const cardHTML = c => { const u = FAM.photo(c.p); return `<article class="gcard" data-key="gc-${esc(c.id)}"><button data-card="${esc(c.id)}" aria-label="הגדלת התמונה" style="aspect-ratio:${(+c.w || 4)}/${(+c.h || 3)}">${u ? `<img src="${u}" alt="${esc(c.text || 'תמונה מהטיול')}">` : '<i class="wait"></i>'}</button>${c.text ? `<p>${lines(c.text).map(esc).join('<br>')}</p>` : ''}<small>${[`<b>${PIN}${esc(cardPlace(c))}</b>`, c.date && dayName(c.date)].filter(Boolean).join(' · ')}</small></article>`; };
 const cardsHTML = () => `<h2>גלויות</h2><p class="lead">תמונות ומילים מהדרך, מהחדשה לישנה.</p>${S.cards.length ? `<div class="gcards">${cards().map(cardHTML).join('')}</div>` : noCards()}`;
 routeHTML = () => {
   const st = stops(), fl = flightsSorted(), first = st[0]?.from || cfg().start, t = todayLocal(), fc = f => flightCard(f).replace(/data-open="[^"]*"/, `data-day="${esc(f.date)}"`);
